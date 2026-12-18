@@ -1,0 +1,7 @@
+[enu default]
+
+SLIDEDASH_MENU = "Slide Dash";
+SLIDEDASH_TITLE = "Slide Dash";
+
+SLIDEDASH_ENABLED = "Slide Dash";
+SLIDEDASH_ENABLED_TIP = "Mid-slide, let go of Crouch and press it again to dash: the slide speeds up and lasts longer. Each dash uses a dash's charge.";

@@ -1,0 +1,6 @@
+version "4.12"
+
+// Slide Dash: release Crouch mid-slide and press it again to dash, speeding Project Brutality's crouch slide up and
+// prolonging it. Requires PB: the handler reads and writes PlayerPawnBase's slide and dash fields.
+#include "zscript/slide_dash/dash.zs"
+#include "zscript/slide_dash/guide.zs"

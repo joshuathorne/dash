@@ -1,0 +1,16 @@
+// Whether a crouch tap dashes mid-slide. It changes play, so each player keeps their own.
+user bool slide_dash_enabled = true;
+
+// Tics from letting go of Crouch mid-slide to pressing it again that still make a tap. The slide holds the crouch
+// that long, so standing up out of a slide comes that much later (owner: "it can be a very brief window").
+server noarchive int slide_dash_tap = 6;
+
+// A dash's slide speed, times the player's running speed. PB's slide starts at 2.0 (CSLIDE_STRENGTH); its dash runs
+// at about 3.3 (50 over a 15.1 run).
+server noarchive float slide_dash_speed = 2.6;
+
+// Tics a dash keeps the slide at full speed before it slows, as PB's slide starts with 10 (CSLIDE_DURATION).
+server noarchive int slide_dash_hold = 10;
+
+// Console readout: each tap's dash, revive or refusal, with the speed and the dash charge left.
+nosave noarchive bool slide_dash_debug = false;
