@@ -1,9 +1,11 @@
 // Whether a crouch tap dashes mid-slide. It changes play, so each player keeps their own.
 user bool slide_dash_enabled = true;
 
-// Tics from letting go of Crouch mid-slide to pressing it again that still make a tap. The slide holds the crouch
-// that long, so standing up out of a slide comes that much later (owner: "it can be a very brief window").
-server noarchive int slide_dash_tap = 6;
+// Tics from letting go of Crouch mid-slide to pressing it again that still make a tap, in the player's time (bullet
+// time stretches it). While a dash is affordable the slide holds its crouch, speed and kick that long, so standing
+// up out of a slide comes that much later. Sized for the owner's rhythm, "In even beats 1, 2, 3. run -> crouch,
+// crouch, crouch": a quick press and let-go leaves most of each beat as the gap.
+server noarchive int slide_dash_tap = 10;
 
 // A dash's slide speed, times the player's running speed. PB's slide starts at 2.0 (CSLIDE_STRENGTH); its dash runs
 // at about 3.3 (50 over a 15.1 run).
