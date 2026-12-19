@@ -10,14 +10,12 @@ The shared rules (gates, compile loop, prohibitions, working principles) are in 
 - The trigger is a crouch tap, never the Dash key: "this won't work if you have to press dash while sliding, the timing is too tight. We need to make a system where you can quickly release and re-press crouch to trigger the dash and prolong the slide." The window was first "a very brief window" (6 tics), then sized to the owner's rhythm: "In even beats 1, 2, 3. run -> crouch, crouch, crouch" (`slide_dash_tap` 10 tics).
 - The chain is one smooth slide: "the leg begins to curl back before you can get in the second queue ... Can we have the leg remain forward longer in case of a second boost prompt"; "at the moment of boost, smooth it a bit so it can be more smoothly chained. Right now it's like he keeps trying to get up"; "When I play in slow motion, there's really no way to get the timings in so it remains a smooth uninterupted slide".
 - Cost: PB's dash meter, as a dash spends it. Direction: the movement keys, as PB aims a dash. Scoring: Arcade Doom's own SLIDE DASH. Each picked from offered options.
-- Feedback: "the slide dash should get the same dash screen effect the dash does"; "slide dashes should use the same dash-gauge as regular dashes"; "Ensure boost slide is able to consume the double boost" (both of the meter's charges, two dashes in one slide); "if we trigger it with a slide, the dash gauge becomes pb green".
-- The green is PB's own chevrons tinted live, never copied art: "If we draw over we should be grabbing their element, coloring and using it live, we can't copy it." PB ships no license.
+- Feedback: "the slide dash should get the same dash screen effect the dash does"; "slide dashes should use the same dash-gauge as regular dashes"; "Ensure boost slide is able to consume the double boost" (both of the meter's charges, two dashes in one slide).
+- The meter is PB's own, drawn by PB alone (2026-12-19: "get rid of the green overlay on the dash meter, just use the native meter"). The green tint it replaced was PB's chevrons redrawn under a multiply after a slide dash.
 
 ## Dependencies
 
 Project Brutality at compile time: `SlideDash_Handler` casts the pawn to `PlayerPawnBase` and reads and writes its public slide and dash fields (`CanCSlide`, `CSlideStartTime`, `MaximumSlideSpeed`, `MaxGroundSpeed`, `dashCharge`, `waiting`, constants `CSLIDE_DURATION`, `DASH_MAX_CHARGE`). The archive fails to load without PB. PB's inventory names (`CanSlideKick`, `PB_PowerSpeed`) go through `Name` variables.
-
-The green meter reads PB's status bar, `PB_Hud_ZS`: fields `Dasher`, `dashIndAlpha`, `dashScale1`, `dashScale2`, `hudState`, `screenblocks`, `altHUDEnabled`, `diedTic`, and calls its `PBHud_DrawImage` on its textures `DASHHUD1` and `DASHHUD2`. It copies the meter's two draw calls (`PB_Hud.zs:1262-1273`: positions, scale pulse, the 17.5 and 35 thresholds); a PB release that moves the meter needs them copied again. Under any other status bar the meter stays PB's.
 
 The leg reads PB's slide kick: layer -999 (`A_LegOverlay(-999, "DoKick")`, `BaseWeapon.zc:592`), the weapon's labels `SlideKick` and `LowerKick` and sprite `SLDK` frame J (`BaseWeapon_Melee.zsc:280-307`). A weapon whose kick lacks them keeps PB's animation.
 
@@ -27,7 +25,7 @@ Slow motion reads the player's `Speed` against the class default: Bullet Time X 
 
 | Path | Contents |
 |---|---|
-| `zscript/slide_dash/dash.zs` | `SlideDash_Handler`: the crouch hold, the tap, the dash, the revive, the leg (`Leg`, `Swing`), the slow-motion windows (`Ticks`), the `slidedash.dash` notice, the green meter (`Watch`, `RenderOverlay`) |
+| `zscript/slide_dash/dash.zs` | `SlideDash_Handler`: the crouch hold, the tap, the dash, the revive, the leg (`Leg`, `Swing`), the slow-motion windows (`Ticks`), the `slidedash.dash` notice |
 | `zscript/slide_dash/guide.zs` | `SlideDash_Guide`: the SKILLS page in Meteor Smash's shape (`MEDIA;LEFT`, the rule, Slide, Slide dash and Double dash as MOVE rows in the owner's rhythm, the meter's two charges and the tap window read from `slide_dash_tap`, Bullet Time X's line while it is loaded, the clip) |
 | `clips/slide_dash.ivf` | The SKILLS clip: run, then Crouch, Crouch, Crouch in the test arena, demo loadout. Encoded by `tools/make_clips.py` from `Captures/slide_dash/chain.mkv`, filmed by `E:/tmp/slidedash/clip.ps1` |
 | `cvarinfo.txt` | `slide_dash_enabled` (user, menu), the design constants `slide_dash_tap`, `slide_dash_speed`, `slide_dash_hold`, the readout `slide_dash_debug` |
@@ -44,7 +42,6 @@ PB runs the slide inside its PlayerThink (`PlayerPawn.zc` MovePlayer: `CSlideIni
 - **Slow motion.** `Ticks` stretches `slide_dash_tap` and `slide_dash_hold` by the player's slowdown, `Default.Speed / Speed` (capped at 16). PB's slide speeds follow `Speed` (`MaxGroundSpeed`, `PlayerPawn.zc:198-201`) while `level.maptime` runs on, so under bullet time at 4 the windows are 40 tics and the chain keeps the rhythm of normal time.
 - **The revive.** A slide that ran out under the hold (`endedAt`) comes back on a tap within `slide_dash_tap`, on the ground: `CanCSlide`, `CanSlideKick` and PB's slide start sound, as `CSlideInitiator` starts one. PB halves `MaxGroundSpeed` for a crouched walk outside a slide (`DoomHandleMove`, `PlayerPawn.zc:861`), so the revive's speed comes from the running speed the slide had (`run`).
 - PB's Dash key plays no part: a slide kick holds `IsSlideKicking`, which blocks PB's dash for nearly every slide (`PlayerPawn.zc:1737`).
-- **The green meter.** A slide dash sets `green`; `Watch` clears it when the charge drops between two of the handler's tics, which only PB's own spend does (its dash, `PlayerPawn.zc:1749-1756`, or its dash jump, `:705-713`; the refill only raises it). `RenderOverlay` runs right after PB's status bar draws (UZDoom `d_main.cpp:1446-1447`, `shared_sbar.cpp:1219`), but the engine has put the bar back in status bar space by then (`CallDraw`, `shared_sbar.cpp:1100`), so it enters PB's HUD space with `BeginHUD()`, as PB's `Draw` does (`PB_Hud.zs:247`), repeats the meter's two calls on PB's own textures under a `DTA_Color` multiply of `0xff00ff00` (cyan `0,163,215` comes out `0,163,0`, shading kept), and gives the engine's space back with `BeginStatusBar()`. The chevrons' alpha is 1-bit, so the green covers the cyan at every fade step. It follows PB's gates: the fullscreen HUD's (`PB_Hud.zs:248`), the dead visor's (`diedTic` + 17), and the speed powerup's gold chevrons.
 
 ## Coexistence
 
@@ -82,9 +79,9 @@ Measured 2026-12-18, `slide_dash_tap` 10 (inputs: `wait 70; +speed; +forward; wa
 | Three beats, Slide Dash off (`r_off`) | 8 tics (the let-go ends it) | 208 |
 | Bullet time at 4, beats 42 tics apart (`btx`) | 137 tics, windows 40, leg forward throughout | 1191 |
 
-In every chain the crouch stays down (`cf 0.50`) and the leg loops J to N until the slide ends. The probe also prints PB's overlay alpha each UI tic (`SDO`), the slide, speed, leg frame, crouch, charge, green flag and `Speed` each tic from `sdp_log_from` to `sdp_log_to` (`SDG`), and the meter's gates read off `PB_Hud_ZS` (`SDH`). Bullet time: `netevent bt_activate` in the inputs, `+set bt_adrenaline_unlimited 1`. Screenshots: `-Set "+set screenshot_dir <dir> +set screenshot_type png"` and `screenshot` in the inputs.
+In every chain the crouch stays down (`cf 0.50`) and the leg loops J to N until the slide ends. The probe also prints PB's overlay alpha each UI tic (`SDO`), and the slide, speed, leg frame, crouch, charge and `Speed` each tic from `sdp_log_from` to `sdp_log_to` (`SDG`). Bullet time: `netevent bt_activate` in the inputs, `+set bt_adrenaline_unlimited 1`. Screenshots: `-Set "+set screenshot_dir <dir> +set screenshot_type png"` and `screenshot` in the inputs.
 
-Measured 2026-12-18 (`green3`, `back`, `scale`): two slide dashes take the charge 35 to 18 to 0; PB's overlay runs 0.80 to 0 on each, the same steps as PB's own dash; the meter is green after each, through the refill, and back to cyan on the tic PB's dash spends (`SDG 124 green=0 charge=20 dashed=1`). At the player's HUD (`hud_scale 3`, `uiscale 3`, margins -2, sway on) the green covers PB's chevrons with no cyan edge.
+Measured 2026-12-18 (`green3`, `back`): two slide dashes take the charge 35 to 18 to 0; PB's overlay runs 0.80 to 0 on each, the same steps as PB's own dash.
 
 Every trial ends standing (`crouchfactor` 1, `crouching` 0). With Arcade Doom's source: a kill 6 tics after a dash prints `csh slide: kill 6 tics after a slide dash` (SLIDE DASH); after a plain slide, the slide's own kill.
 

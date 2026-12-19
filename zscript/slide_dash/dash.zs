@@ -17,18 +17,9 @@ class SlideDash_Handler : EventHandler
 	int dashes[MAXPLAYERS];
 	double run[MAXPLAYERS];
 
-	// Per player: whether a slide dash spent PB's dash meter last, which turns the meter green, and the charge this
-	// handler saw last tic.
-	bool green[MAXPLAYERS];
-	int charge[MAXPLAYERS];
-
 	// PB's tokens, named through variables: a literal converts at compile time (actor.zs:921).
 	const KICK_TOKEN = "CanSlideKick";
 	const FREE_DASH = "PB_PowerSpeed";
-
-	// The meter's green: a multiply on PB's own cyan chevrons (0, 163, 215 at the brightest), which leaves their
-	// green channel and their shading. Opaque, as DTA_Color multiplies alpha too (v_2ddrawer.cpp:381).
-	const GAUGE_GREEN = 0xff00ff00;
 
 	// PB's dash feedback (PlayerPawn.zc:1761-1773): the dash sound on its channel, the screen effect PBHandler
 	// draws for the interface event, and the camera shake for a dash's 10 tics.
@@ -57,22 +48,8 @@ class SlideDash_Handler : EventHandler
 		{
 			if(!playeringame[n]) continue;
 
-			Watch(n);
 			Think(n);
 		}
-	}
-
-	// A drop in the charge between two of this handler's tics is PB's own spend: its dash (PlayerPawn.zc:1749-1756)
-	// or its dash jump (:705-713). PB's Tick runs after WorldTick, and its refill only raises the charge (:1812-1817).
-	// PB's spend turns the meter back to PB's cyan; a slide dash (Tap) turns it green.
-	private void Watch(int n)
-	{
-		let pb = PlayerPawnBase(players[n].mo);
-		int now = pb ? pb.dashCharge : 0;
-
-		if(now < charge[n]) green[n] = false;
-
-		charge[n] = now;
 	}
 
 	private void Think(int n)
@@ -229,8 +206,6 @@ class SlideDash_Handler : EventHandler
 		}
 
 		Spend(pb);
-		green[n] = true;
-		charge[n] = pb.dashCharge;
 
 		double base = live ? pb.MaxGroundSpeed : run[n];
 		double speed = max(pb.MaximumSlideSpeed, slide_dash_speed * base);
@@ -335,48 +310,5 @@ class SlideDash_Handler : EventHandler
 	private void Note(int n, String what)
 	{
 		if(slide_dash_debug) Console.Printf("slide_dash p%d tic %d: %s", n, level.maptime, what);
-	}
-
-	// PB's dash meter in green while a slide dash spent it last. PB_Hud_ZS draws the meter's two chevrons in
-	// DrawFullScreenStuff (PB_Hud.zs:1262-1273). RenderOverlay runs right after the status bar's Draw (UZDoom
-	// d_main.cpp:1446-1447, shared_sbar.cpp:1219) with PB's sway still set, so the same two calls, on PB's own
-	// textures under a green multiply, land on PB's chevrons. Their alpha is 1-bit, so the green covers the cyan at
-	// every fade step. The positions, the scale pulse and the thresholds are PB's.
-	override void RenderOverlay(RenderEvent e)
-	{
-		let hud = PB_Hud_ZS(StatusBar);
-
-		if(!hud || !hud.Dasher) return;
-
-		int n = hud.Dasher.PlayerNumber();
-
-		if(n < 0 || n >= MAXPLAYERS || !green[n]) return;
-
-		// PB's gates on its fullscreen HUD (PB_Hud.zs:248, DrawVisorStuff's dead visor at :1187-1210) and on the
-		// meter: its speed powerup draws gold chevrons (:1262-1265).
-		if(hud.hudState == BaseStatusBar.HUD_None || !(hud.screenblocks < 11 || (hud.screenblocks < 12 && !hud.altHUDEnabled))) return;
-		if(hud.diedTic > 0 && level.MapTime >= hud.diedTic + 17) return;
-
-		Name free = FREE_DASH;
-
-		if(hud.Dasher.FindInventory(free)) return;
-
-		double alpha = clamp(hud.dashIndAlpha, 0.0, 1.0);
-
-		if(alpha <= 0) return;
-
-		int left = hud.Dasher.dashCharge;
-		int flags = StatusBarCore.DI_SCREEN_LEFT_BOTTOM | StatusBarCore.DI_ITEM_VCENTER;
-
-		// After Draw the engine puts the bar back in status bar space (BeginStatusBar, shared_sbar.cpp:1100); PB
-		// draws in HUD space (BeginHUD, PB_Hud.zs:247). Draw there, then give the engine's space back.
-		hud.BeginHUD();
-		hud.PBHud_DrawImage(left >= 17.5 ? "DASHHUD2" : "DASHHUD1", (241 - 9 * hud.dashScale2, -60),
-							flags | StatusBarCore.DI_ITEM_LEFT, alpha, scale: (1 + hud.dashScale1, 1 + hud.dashScale1),
-							col: GAUGE_GREEN);
-		hud.PBHud_DrawImage(left >= 35 ? "DASHHUD2" : "DASHHUD1", (265 + 9 * hud.dashScale1, -60),
-							flags | StatusBarCore.DI_ITEM_RIGHT, alpha, scale: (1 + hud.dashScale2, 1 + hud.dashScale2),
-							col: GAUGE_GREEN);
-		hud.BeginStatusBar();
 	}
 }

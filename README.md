@@ -13,7 +13,7 @@ Dash out of a Project Brutality slide to keep it going: mid-slide, let go of Cro
 - Mid-slide, let go of Crouch and press it again within 0.29 s. The slide speeds up to 2.6 times your running speed and holds that speed for 0.3 s again.
 - Chain dashes in an even rhythm: run, then Crouch, Crouch, Crouch. Between presses the slide keeps its speed and the kick stays out.
 - The movement keys you hold aim the dash, as they aim PB's dash; with none held it follows the slide.
-- Each dash uses one of the two charges on PB's dash meter: two in a row, then the meter refills. After a slide dash the meter shows green; after PB's own dash it shows PB's cyan.
+- Each dash uses one of the two charges on PB's dash meter: two in a row, then the meter refills.
 - In bullet time the timing stretches with the slowdown.
 - A tap just after the slide runs out brings it back.
 - The tap reads the Crouch key (`+crouch`); the crouch toggle never taps.
