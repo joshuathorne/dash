@@ -30,12 +30,14 @@ Every move here spends PB's own dash meter, exactly as PB's dash does. A full me
 ## Dash Roll
 
 - With First Person Rolling, press Roll again mid-roll. One charge speeds the roll up and runs it straight into another roll.
-- One Dash Roll a roll. The meter refills before the next roll's, so you can chain them for as long as you keep pressing.
+- One Dash Roll a roll, and 3 rolls a chain at most: after the third you stand up, and can roll again right after.
+- A Dash Punch's or dash strike's hit rumbles a gamepad on UZDoom 5; a Dash Slide and a Dash Roll rumble as PB's dash does.
 
 ## Dash Punch and dash strikes
 
-- A punch within PB's 0.2 s dash window is a Dash Punch: it hits as hard as PB's dropkick, berserk included, as a kick in that window is PB's dropkick.
-- A kick or punch out of a Dash Roll, or one pressed up to 0.2 s after it ends, hits as hard as a dropkick too. A kick out of a Dash Roll is PB's dropkick itself. Out of the roll, First Person Rolling's 75% strike bonus comes on top, so a kick and a punch out of a Dash Roll deal the same.
+- A punch with either hand up to 0.4 s after PB's dash starts is a Dash Punch: it hits as hard as PB's dropkick, berserk included, as a kick in PB's 0.2 s dash window is PB's dropkick.
+- The fist stays out at full reach for 0.14 s longer and swells toward you, then pulls back. Any of PB's punches do this: jab, hook, uppercut or backhand.
+- A kick or punch out of a Dash Roll, or one pressed up to 0.2 s after it ends, hits as hard as a dropkick too, and a punch holds its reach the same way. A kick out of a Dash Roll is PB's dropkick itself. Out of the roll, First Person Rolling's 75% strike bonus comes on top, so a kick and a punch out of a Dash Roll deal the same.
 
 ## Settings
 

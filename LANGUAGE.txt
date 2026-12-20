@@ -10,4 +10,4 @@ DASH_ROLL = "Dash Roll";
 DASH_ROLL_TIP = "With First Person Rolling, press Roll again mid-roll: one dash charge speeds the roll up and runs it straight into another roll. One dash a roll.";
 
 DASH_STRIKE = "Dash Strikes";
-DASH_STRIKE_TIP = "A punch just after a dash, or a kick or punch out of a dash roll, hits as hard as Project Brutality's dropkick. A kick out of a dash roll is the dropkick.";
+DASH_STRIKE_TIP = "A punch just after a dash, or a kick or punch out of a dash roll, hits as hard as Project Brutality's dropkick, and the fist stays out at full reach a moment longer. A kick out of a dash roll is the dropkick.";

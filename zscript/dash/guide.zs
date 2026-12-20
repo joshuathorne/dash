@@ -38,11 +38,11 @@ class Dash_Guide : Service
 			.. (On('dash_slide') ? "|MOVE;Dash slide=" .. slide .. ", [+crouch]" : "")
 			.. (On('dash_slide') ? "|MOVE;Double dash slide=" .. slide .. ", [+crouch], [+crouch]" : "")
 			.. (rolling ? "|MOVE;Dash roll=[fproll], [fproll]" : "")
-			.. (strikes ? "|MOVE;Dash punch=[+user3] -> [+attack]" : "")
+			.. (strikes ? "|MOVE;Dash punch=[+user3] -> [+attack]|MOVE;Dash punch, right hand=[+user3] -> [+altattack]" : "")
 			.. (rolling && strikes ? "|MOVE;Dash roll kick=[fproll], [fproll] -> [+user4]" : "")
 			.. (On('dash_slide') ? String.Format("|TEXT;Dash slide: tap Crouch within %.2f s of letting go.",
 												   (tap ? tap.GetInt() : 0) / double(TICRATE)) : "")
-			.. (strikes ? "|TEXT;Dash strikes: a punch right after a dash, or a kick or punch out of a dash roll, hits as hard as a dropkick." : "")
+			.. (strikes ? "|TEXT;Dash strikes: a punch right after a dash, or a kick or punch out of a dash roll, hits as hard as a dropkick. The fist stays out at full reach a moment longer." : "")
 			.. (slowmo ? "|TEXT;Bullet Time X: the timing stretches with the slowdown." : "")
 			.. "|LINK;Settings=DashMenu"
 			.. "|VIDEO;clips/dash_slide.ivf";

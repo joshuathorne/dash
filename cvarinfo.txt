@@ -36,5 +36,10 @@ server noarchive int dash_grace = 7;
 server noarchive int dash_reach = 12;
 server noarchive int dash_stop = 4;
 
+// The Dash Punch: its contact frame holds dash_punch_hold tics longer, the fist pushed toward the screen up to
+// dash_punch_reach times its size.
+server noarchive int dash_punch_hold = 5;
+server noarchive float dash_punch_reach = 1.18;
+
 // Console readout: each slide tap's dash, revive or refusal, each dash roll and dash strike.
 nosave noarchive bool dash_debug = false;

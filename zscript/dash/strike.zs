@@ -51,11 +51,22 @@ class Dash_Player play
 	bool shown;
 	Array<Actor> smashed;
 
+	// The last tic PB's dash held its drop kick's window, and the Dash Punch's held frame: whether this window had one, the weapon layer and frame it holds, its length, and the layer's own scale and pivot to give back.
+	int dashSeen;
+	bool punched;
+	PSprite held;
+	State heldState;
+	int heldTotal;
+	Vector2 keptScale;
+	Vector2 keptPivot;
+	bool keptPercent;
+
 	play static Dash_Player Make()
 	{
 		let b = new("Dash_Player");
 		b.graceUntil = -1;
 		b.heavyUntil = -1;
+		b.dashSeen = -1000;
 		return b;
 	}
 }
@@ -81,6 +92,14 @@ class Dash_Strikes : EventHandler
 
 	// A dash strike's camera jolt, in tics.
 	const SHAKE_TICS = 6;
+
+	// PB's fist strikes (MELEE.dec:1651-1700) start with this; MeleeStrikeSuperRound is a roundhouse kick
+	// (pb-melee-identification).
+	const FIST_PREFIX = "meleestrike";
+	const ROUNDHOUSE = "meleestrikesuperround";
+
+	// The Dash Punch's push toward the screen: the tics it takes to reach its full scale and to let it go.
+	const PUNCH_EASE = 2.0;
 
 	Dash_Player players_[MAXPLAYERS];
 
@@ -111,17 +130,26 @@ class Dash_Strikes : EventHandler
 
 	// Presses after PB's dash or a dash roll. Button edges: G_Ticker keeps oldbuttons before it copies the new command
 	// (g_game.cpp:1278). A press First Person Rolling keeps for a roll's end reaches here as "dash.ask.strike".
+	// A punch up to dash_grace tics after PB's dash lets go of its window counts too: PB holds it 7 tics
+	// (PlayerPawn.zc:1787-1790), a tight gap between two keys.
 	override void WorldTick()
 	{
-		if (!dash_strike)
-			return;
-
 		for (int n = 0; n < MAXPLAYERS; n++)
 		{
 			if (!playeringame[n] || !players[n].mo)
 				continue;
 
 			PlayerInfo p = players[n];
+			let b = PlayerOf(n);
+			Name dashed = DASHED_TOKEN;
+
+			Hold(b, p);
+
+			if (!dash_strike)
+				continue;
+			if (p.mo.FindInventory(dashed))
+				b.dashSeen = level.maptime;
+
 			int fresh = p.cmd.buttons & ~p.oldbuttons;
 			Weapon w = p.ReadyWeapon;
 			bool punch = (fresh & (BT_ATTACK | BT_ALTATTACK)) && w && w.bMeleeWeapon;
@@ -130,14 +158,96 @@ class Dash_Strikes : EventHandler
 			if (!punch && !kick)
 				continue;
 
-			let b = PlayerOf(n);
-			Name dashed = DASHED_TOKEN;
-
 			if (level.maptime <= b.graceUntil)
 				HitHard(n, kick ? "kick" : (fresh & BT_ATTACK) ? "fire" : "altfire", "after a dash roll");
-			else if (punch && p.mo.FindInventory(dashed))
+			else if (punch && level.maptime <= b.dashSeen + Ticks(dash_grace, p.mo))
 				HitHard(n, "dashpunch", "after a dash");
 		}
+	}
+
+	// The Dash Punch: the first fist strike of a dash strike's window, left hand or right, any of PB's jabs, hooks,
+	// uppercuts and backhands. The weapon layer already shows the frame the strike lands in, the punch's contact
+	// frame; a tic later PB has moved on (measured on the jab: frame C as the strike spawns, D at the next WorldTick).
+	override void WorldThingSpawned(WorldEvent e)
+	{
+		Actor strike = e.Thing;
+
+		if (!strike || !strike.target || !strike.target.player || strike.target.player.mo != strike.target)
+			return;
+
+		String cls = strike.GetClassName();
+		cls = cls.MakeLower();
+
+		if (cls.Left(FIST_PREFIX.Length()) != FIST_PREFIX || cls == ROUNDHOUSE)
+			return;
+
+		let b = PlayerOf(strike.target.PlayerNumber());
+
+		if (!b || b.punched || level.maptime > b.heavyUntil)
+			return;
+
+		b.punched = true;
+		Grab(b, strike.target.player);
+	}
+
+	// Holds the Dash Punch's contact frame dash_punch_hold tics longer. Bullet Time X slows the weapon layer's tics
+	// itself.
+	void Grab(Dash_Player b, PlayerInfo p)
+	{
+		Release(b);
+
+		PSprite psp = p.FindPSprite(PSP_WEAPON);
+
+		if (!psp || !psp.CurState || psp.Tics <= 0)
+			return;
+
+		psp.Tics += dash_punch_hold;
+		b.held = psp;
+		b.heldState = psp.CurState;
+		b.heldTotal = psp.Tics;
+		b.keptScale = psp.scale;
+		b.keptPivot = psp.pivot;
+		b.keptPercent = psp.bPivotPercent;
+		psp.pivot = (0.5, 0.5);
+		psp.bPivotPercent = true;
+		Note(p.mo.PlayerNumber(), String.Format("dash punch held %d tics, frame %d", psp.Tics, psp.Frame));
+	}
+
+	// While the frame holds, the fist pushes toward the screen, up to dash_punch_reach times its size, easing in and out
+	// over PUNCH_EASE tics. Gives the layer's scale and pivot back the tic PB moves it on.
+	void Hold(Dash_Player b, PlayerInfo p)
+	{
+		if (!b.held)
+			return;
+
+		PSprite psp = b.held;
+
+		if (psp.bDestroyed || psp.CurState != b.heldState || psp.Tics <= 0)
+		{
+			Release(b);
+			return;
+		}
+
+		double rise = (b.heldTotal - psp.Tics + 1) / PUNCH_EASE;
+		double fall = psp.Tics / PUNCH_EASE;
+		double push = min(1.0, min(rise, fall));
+
+		psp.scale = b.keptScale * (1.0 + (dash_punch_reach - 1.0) * push);
+	}
+
+	void Release(Dash_Player b)
+	{
+		PSprite psp = b.held;
+
+		b.held = null;
+		b.heldState = null;
+
+		if (!psp || psp.bDestroyed)
+			return;
+
+		psp.scale = b.keptScale;
+		psp.pivot = b.keptPivot;
+		psp.bPivotPercent = b.keptPercent;
 	}
 
 	// Opens the window a dashed press's hits land in: dash_reach tics, from a press to PB's slowest strike's hit (its
@@ -153,6 +263,7 @@ class Dash_Strikes : EventHandler
 		b.heavyUntil = level.maptime + Ticks(dash_reach, pawn);
 		b.smashed.Clear();
 		b.shown = false;
+		b.punched = false;
 		Notify("dash.strike", which, 1, 0, pawn);
 		Note(n, String.Format("dash strike %s %s", which, why));
 	}
@@ -293,7 +404,8 @@ class Dash_Strikes : EventHandler
 //   dash.ask.rollend    a dash roll ended without running on.
 //   dash.ask.base       a strike out of a roll landed: stringArg the inflictor's class, intArg its damage, doubleArg the
 //                        player's number, objectArg the monster; answers the raised damage or 0.
-//   dash.state          1 << 2 while a dash roll runs, 1 << 6 while a dash strike's window is open.
+//   dash.state          1 << 2 while a dash roll runs, 1 << 6 while a dash strike's window is open, 1 << 7 while the
+//                        Dash Punch holds its frame.
 //   dash.topup          1 while this module's own extra damage is dealt.
 class Dash_Service : Service
 {
@@ -336,7 +448,7 @@ class Dash_Service : Service
 			return 0;
 		}
 		if (request == "dash.state")
-			return (b.rolling ? 4 : 0) | (level.maptime <= b.heavyUntil ? 64 : 0);
+			return (b.rolling ? 4 : 0) | (level.maptime <= b.heavyUntil ? 64 : 0) | (b.held ? 128 : 0);
 		if (request == "dash.topup")
 			return b.impacting ? 1 : 0;
 		return 0;
