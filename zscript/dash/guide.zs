@@ -45,7 +45,7 @@ class Dash_Guide : Service
 			.. (strikes ? "|TEXT;Dash strikes: a punch right after a dash, or a kick or punch out of a dash roll, hits as hard as a dropkick. The fist stays out at full reach a moment longer." : "")
 			.. (slowmo ? "|TEXT;Bullet Time X: the timing stretches with the slowdown." : "")
 			.. "|LINK;Settings=DashMenu"
-			.. "|VIDEO;clips/dash_slide.ivf";
+			.. "|VIDEO;clips/dash.ivf";
 	}
 
 	// A switch as this machine sees it: the console player's own for a user setting, the host's for a server one.

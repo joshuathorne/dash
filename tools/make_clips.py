@@ -1,7 +1,7 @@
-"""Encodes the SKILLS clip clips/dash_slide.ivf from its take, Captures/slide_dash/chain.mkv.
+"""Encodes the SKILLS clip clips/dash.ivf from its take, Captures/dash/dash.mkv.
 
-The take is filmed by E:/tmp/slidedash/clip.ps1 (E:/tmp/demo/rec.ps1, the demo loadout, the test arena's corner run,
-inputs E:/tmp/slidedash/clip_keys.cfg: run, then Crouch, Crouch, Crouch on 12-tic beats). The encode is Meteor
+The take is filmed by E:/tmp/demo/rec.ps1 with First Person Rolling's take, E:/tmp/fproll/film/take.cfg (its "dash" REC: a
+Dash Slide chain, a Dash Punch, a Dash Roll punch on E-Day EDAY01, 1920x1080, the demo loadout). The encode is Meteor
 Smash's (meteor_smash/tools/make_clips.py) and pda_themes/docs/skills.md's: VP8 in IVF, 30 fps, 960 wide, no sound.
 
 Run from E:/M.Doom: python Addons/CUSTOM/dash/tools/make_clips.py
@@ -12,8 +12,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TAKE = os.path.join(HERE, "..", "..", "..", "Captures", "slide_dash", "chain.mkv")
-OUT = os.path.join(HERE, "clips", "dash_slide.ivf")
+TAKE = os.path.join(HERE, "..", "..", "..", "Captures", "dash", "dash.mkv")
+OUT = os.path.join(HERE, "clips", "dash.ivf")
 
 LOOK = "fps=30,scale=960:-2:flags=lanczos:out_color_matrix=bt601:out_range=tv,format=yuv420p"
 VP8 = ["-c:v", "libvpx", "-b:v", "1500k", "-crf", "12", "-auto-alt-ref", "0", "-lag-in-frames", "0", "-f", "ivf"]
