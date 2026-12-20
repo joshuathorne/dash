@@ -1,12 +1,14 @@
 AddOptionMenu "OptionsMenu"
 {
-	Submenu "$SLIDEDASH_MENU", "SlideDashMenu"
+	Submenu "$DASH_MENU", "DashMenu"
 }
 
 // Row help is $<LABEL>_TIP in LANGUAGE (PDA SETTINGS, TipFor); a MENUDEF Tooltip fails GZDoom 4.12.2.
-OptionMenu "SlideDashMenu"
+OptionMenu "DashMenu"
 {
-	Title "$SLIDEDASH_TITLE"
+	Title "$DASH_TITLE"
 
-	Option "$SLIDEDASH_ENABLED", "slide_dash_enabled", "OnOff"
+	Option "$DASH_SLIDE", "dash_slide", "OnOff"
+	Option "$DASH_ROLL", "dash_roll", "OnOff"
+	Option "$DASH_STRIKE", "dash_strike", "OnOff"
 }

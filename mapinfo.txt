@@ -1,5 +1,5 @@
 // An unlisted handler compiles and never runs.
 GameInfo
 {
-	AddEventHandlers = "SlideDash_Handler"
+	AddEventHandlers = "Dash_Slide", "Dash_Strikes"
 }

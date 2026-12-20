@@ -1,10 +1,10 @@
-// SlideDash_Handler: a crouch tap mid-slide is a dash that speeds Project Brutality's crouch slide up and starts its
+// Dash_Slide: a crouch tap mid-slide is a dash that speeds Project Brutality's crouch slide up and starts its
 // full-speed stretch again. PB runs the slide in its PlayerThink (PlayerPawn.zc MovePlayer: CSlideInitiator, then
 // CSlideMove) and ends it the tic CrouchMove records a stand (crouchdir 1, PlayerPawn.zc:1238). WorldTick runs after
 // every PlayerThink and before the thinkers move (VkDoom p_tick.cpp:166-173), so it sees this tic's slide, and a Vel
 // written here moves the player this tic. Button edges are real here: G_Ticker writes oldbuttons before it copies
 // the new command (g_game.cpp:1278).
-class SlideDash_Handler : EventHandler
+class Dash_Slide : EventHandler
 {
 	// Per player: the tic Crouch was let go while the hold was armed (0 for none), whether this handler holds the
 	// crouch, last tic's slide, the tic the slide ended under the hold (0 for none), the dashes this slide, and the
@@ -17,14 +17,8 @@ class SlideDash_Handler : EventHandler
 	int dashes[MAXPLAYERS];
 	double run[MAXPLAYERS];
 
-	// PB's tokens, named through variables: a literal converts at compile time (actor.zs:921).
+	// PB's slide token, named through a variable: a literal converts at compile time (actor.zs:921).
 	const KICK_TOKEN = "CanSlideKick";
-	const FREE_DASH = "PB_PowerSpeed";
-
-	// PB's dash feedback (PlayerPawn.zc:1761-1773): the dash sound on its channel, the screen effect PBHandler
-	// draws for the interface event, and the camera shake for a dash's 10 tics.
-	const DASH_CHANNEL = 69;
-	const DASH_SHAKE_TICS = 10;
 
 	// The slide's own start sound and channel (PlayerPawn.zc:1173), for a slide the dash brings back.
 	const SLIDE_CHANNEL = 32;
@@ -67,7 +61,7 @@ class SlideDash_Handler : EventHandler
 		}
 
 		int now = level.maptime;
-		int tap = Ticks(slide_dash_tap, pb);
+		int tap = Ticks(dash_slide_tap, pb);
 		bool down = (p.cmd.buttons & BT_CROUCH) != 0;
 		bool was = (p.oldbuttons & BT_CROUCH) != 0;
 		bool sliding = pb.CanCSlide;
@@ -87,7 +81,7 @@ class SlideDash_Handler : EventHandler
 			// CheckCrouch reads crouching before the button (PlayerPawn.zc:1069-1076), so on the tic Crouch is let go
 			// the crouch still holds and CSlideMove keeps the slide. While the button is down CheckCrouch zeroes it
 			// each tic, so this only matters on the release. Otherwise letting go ends the slide as in PB.
-			Hold(n, pb.CanCSlide && (Affordable(pb) || Boosting(n, pb, now)));
+			Hold(n, pb.CanCSlide && (Dash_Meter.Affordable(pb) || Dashing(n, pb, now)));
 			Leg(n, pb);
 			return;
 		}
@@ -96,8 +90,8 @@ class SlideDash_Handler : EventHandler
 
 		// After a let-go the slide holds while a tap can still come, and while a dash's stretch runs, so a tapped
 		// last dash plays out in full.
-		bool pending = letGo[n] > 0 && now - letGo[n] < tap && Affordable(pb);
-		bool keep = letGo[n] > 0 && (pending || Boosting(n, pb, now));
+		bool pending = letGo[n] > 0 && now - letGo[n] < tap && Dash_Meter.Affordable(pb);
+		bool keep = letGo[n] > 0 && (pending || Dashing(n, pb, now));
 
 		Hold(n, keep);
 
@@ -115,14 +109,8 @@ class SlideDash_Handler : EventHandler
 		Leg(n, pb);
 	}
 
-	// PB's own dash test (PlayerPawn.zc:1737): half the meter and no refill under way.
-	private bool Affordable(PlayerPawnBase pb)
-	{
-		return !pb.waiting && pb.dashCharge >= PlayerPawnBase.DASH_MAX_CHARGE / 2;
-	}
-
-	// A dash's full-speed stretch: Tap moves CSlideStartTime so PB's friction waits slide_dash_hold tics.
-	private bool Boosting(int n, PlayerPawnBase pb, int now)
+	// A dash's full-speed stretch: Tap moves CSlideStartTime so PB's friction waits dash_slide_hold tics.
+	private bool Dashing(int n, PlayerPawnBase pb, int now)
 	{
 		return dashes[n] > 0 && pb.CanCSlide && now < pb.CSlideStartTime + PlayerPawnBase.CSLIDE_DURATION;
 	}
@@ -190,7 +178,7 @@ class SlideDash_Handler : EventHandler
 			return;
 		}
 
-		if(!Affordable(pb))
+		if(!Dash_Meter.Affordable(pb))
 		{
 			Note(n, String.Format("no dash charge (%d of %d%s)", pb.dashCharge, PlayerPawnBase.DASH_MAX_CHARGE,
 								  pb.waiting ? ", refilling" : ""));
@@ -205,10 +193,10 @@ class SlideDash_Handler : EventHandler
 			return;
 		}
 
-		Spend(pb);
+		Dash_Meter.Spend(pb);
 
 		double base = live ? pb.MaxGroundSpeed : run[n];
-		double speed = max(pb.MaximumSlideSpeed, slide_dash_speed * base);
+		double speed = max(pb.MaximumSlideSpeed, dash_slide_speed * base);
 
 		if(back)
 		{
@@ -220,15 +208,13 @@ class SlideDash_Handler : EventHandler
 		}
 
 		pb.MaximumSlideSpeed = speed;
-		pb.CSlideStartTime = now + Ticks(slide_dash_hold, pb) - PlayerPawnBase.CSLIDE_DURATION;
+		pb.CSlideStartTime = now + Ticks(dash_slide_hold, pb) - PlayerPawnBase.CSLIDE_DURATION;
 		pb.Vel.XY = speed * dir;
 		endedAt[n] = 0;
 		slid[n] = true;
 		dashes[n]++;
 
-		pb.A_StartSound("player/dash", DASH_CHANNEL, CHANF_OVERLAP);
-		EventHandler.SendInterfaceEvent(n, "PB_DashWhatchamacallit");
-		pb.A_QuakeEx(2, 2, 2, DASH_SHAKE_TICS, 0, 1, "", QF_SCALEDOWN, rollintensity: 0.2);
+		Dash_Meter.Feedback(pb);
 
 		Note(n, String.Format("%s %d: speed %.1f (%.2fx run), charge %d, tap window %d", back ? "revive" : "dash",
 							  dashes[n], speed, speed / max(1.0, base), pb.dashCharge, tap));
@@ -260,22 +246,6 @@ class SlideDash_Handler : EventHandler
 		return head.Distance < AHEAD || (feet.Distance < AHEAD && feet.HitType == TRACE_HitActor);
 	}
 
-	// A dash's cost on PB's meter (PlayerPawn.zc:1749-1756): half of it, all of it from a part-filled meter, which
-	// then refills before the next; nothing with PB's speed powerup.
-	private void Spend(PlayerPawnBase pb)
-	{
-		if(pb.dashCharge < PlayerPawnBase.DASH_MAX_CHARGE)
-		{
-			pb.waiting = true;
-			pb.dashCharge = 0;
-		}
-
-		Name free = FREE_DASH;
-
-		if(!pb.FindInventory(free))
-			pb.dashCharge = max(0, pb.dashCharge - PlayerPawnBase.DASH_MAX_CHARGE / 2);
-	}
-
 	// Holds or gives back the player's crouch. Gives back only the hold this handler set, so a crouch toggle stays.
 	private void Hold(int n, bool on)
 	{
@@ -293,22 +263,19 @@ class SlideDash_Handler : EventHandler
 
 	private bool On(PlayerInfo p)
 	{
-		let cv = CVar.GetCVar('slide_dash_enabled', p);
+		let cv = CVar.GetCVar('dash_slide', p);
 		return cv && cv.GetBool();
 	}
 
-	// Every Service whose class name holds "SlideDash" hears each dash: GetInt("slidedash.dash", "dash" or "revive",
-	// the dash's count this slide, its speed, the player's pawn).
+	// Every Service whose class name holds "Dash" hears each dash: GetInt("dash.slide", "dash" or "revive", the
+	// dash's count this slide, its speed, the player's pawn).
 	private void Announce(Actor pawn, String kind, int count, double speed)
 	{
-		let it = ServiceIterator.Find("SlideDash");
-		Service s;
-
-		while((s = it.Next())) s.GetInt("slidedash.dash", kind, count, speed, pawn);
+		Dash_Strikes.Notify("dash.slide", kind, count, speed, pawn);
 	}
 
 	private void Note(int n, String what)
 	{
-		if(slide_dash_debug) Console.Printf("slide_dash p%d tic %d: %s", n, level.maptime, what);
+		if(dash_debug) Console.Printf("dash slide p%d tic %d: %s", n, level.maptime, what);
 	}
 }

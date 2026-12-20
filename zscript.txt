@@ -1,6 +1,9 @@
 version "4.12"
 
-// Slide Dash: release Crouch mid-slide and press it again to dash, speeding Project Brutality's crouch slide up and
-// prolonging it. Requires PB: the handler reads and writes PlayerPawnBase's slide and dash fields.
-#include "zscript/slide_dash/dash.zs"
-#include "zscript/slide_dash/guide.zs"
+// Dash: everything that spends Project Brutality's dash meter. A crouch tap mid-dash slidees the slide (slide.zs); a
+// punch just after a dash, or a kick or punch out of a dash roll, hits as hard as PB's drop kick, and Roll pressed
+// mid-roll dashes First Person Rolling's roll (strike.zs). Requires PB: the meter and the slide are PlayerPawnBase's
+// fields. First Person Rolling is reached only through Services.
+#include "zscript/dash/strike.zs"
+#include "zscript/dash/slide.zs"
+#include "zscript/dash/guide.zs"

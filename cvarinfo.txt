@@ -1,18 +1,40 @@
 // Whether a crouch tap dashes mid-slide. It changes play, so each player keeps their own.
-user bool slide_dash_enabled = true;
+user bool dash_slide = true;
 
 // Tics from letting go of Crouch mid-slide to pressing it again that still make a tap, in the player's time (bullet
 // time stretches it). While a dash is affordable the slide holds its crouch, speed and kick that long, so standing
 // up out of a slide comes that much later. Sized for the owner's rhythm, "In even beats 1, 2, 3. run -> crouch,
 // crouch, crouch": a quick press and let-go leaves most of each beat as the gap.
-server noarchive int slide_dash_tap = 10;
+server noarchive int dash_slide_tap = 10;
 
 // A dash's slide speed, times the player's running speed. PB's slide starts at 2.0 (CSLIDE_STRENGTH); its dash runs
 // at about 3.3 (50 over a 15.1 run).
-server noarchive float slide_dash_speed = 2.6;
+server noarchive float dash_slide_speed = 2.6;
 
 // Tics a dash keeps the slide at full speed before it slows, as PB's slide starts with 10 (CSLIDE_DURATION).
-server noarchive int slide_dash_hold = 10;
+server noarchive int dash_slide_hold = 10;
 
-// Console readout: each tap's dash, revive or refusal, with the speed and the dash charge left.
-nosave noarchive bool slide_dash_debug = false;
+// Whether Roll pressed again mid-roll dashes First Person Rolling's roll with a charge of the dash meter.
+user bool dash_roll = true;
+
+// A dash's push: dash_roll_speed at the press, easing to dash_roll_end as the roll runs on into the next, in map
+// units a tic (PB's dash runs at 50; the plain roll's push 18 easing to 12).
+server noarchive float dash_roll_speed = 32.0;
+server noarchive float dash_roll_end = 22.0;
+
+// Whether a punch just after PB's dash, or a punch or kick out of a dash roll, hits as hard as PB's drop kick. It
+// changes the game's balance, so the host decides.
+server bool dash_strike = true;
+
+// Dash strikes: each monster's first hit does at least dash_damage (PB's drop kick, DropKickAttack), or
+// dash_damage_berserk with PB's berserk (SuperDropKickAttack). A punch or kick counts pressed up to dash_grace tics
+// after a dash roll (PB's dash holds its drop kick's window 7), and its hits land within dash_reach tics of the
+// press (PB's hook lands 9 in, its drop kick 8). The monster's frame holds dash_stop tics.
+server noarchive int dash_damage = 100;
+server noarchive int dash_damage_berserk = 175;
+server noarchive int dash_grace = 7;
+server noarchive int dash_reach = 12;
+server noarchive int dash_stop = 4;
+
+// Console readout: each slide tap's dash, revive or refusal, each dash roll and dash strike.
+nosave noarchive bool dash_debug = false;
